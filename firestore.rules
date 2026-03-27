@@ -1,0 +1,133 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - email: string (required, email format)
+//   - name: string (optional)
+//   - role: string (required, enum: NURSE, MOTHER, ADMIN)
+//   - createdAt: timestamp (required)
+//
+// Collection: patients
+// Document ID: {patientId}
+// Fields:
+//   - name: string (required, 1-100 chars)
+//   - phone: string (required, unique-ish)
+//   - location: string (optional)
+//   - createdAt: timestamp (required)
+//
+// Collection: pregnancies
+// Document ID: {pregnancyId}
+// Fields:
+//   - patientId: string (required)
+//   - edd: timestamp (required)
+//   - riskLevel: string (required, enum: LOW, MODERATE, HIGH, EMERGENCY)
+//   - createdAt: timestamp (required)
+//
+// Subcollection: pregnancies/{pregnancyId}/visits
+// Fields:
+//   - systolic: number (required, 40-300)
+//   - diastolic: number (required, 20-200)
+//   - weight: number (optional)
+//   - fetalHeartRate: number (optional)
+//   - notes: string (optional)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+          (request.auth.token.email == "bwambaleedwin03@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isNurse() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'NURSE';
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['email', 'name', 'role', 'createdAt']) &&
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['NURSE', 'MOTHER', 'ADMIN'] &&
+             (data.name == null || (data.name is string && data.name.size() < 100));
+    }
+
+    function isValidPatient(data) {
+      return hasOnlyAllowedFields(['name', 'phone', 'location', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() > 5 && data.phone.size() < 20;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isNurse();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    ((isOwner(userId) && request.resource.data.role == 'MOTHER') || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    ((isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin());
+    }
+
+    match /patients/{patientId} {
+      allow read: if isNurse() || isAdmin();
+      allow create: if (isNurse() || isAdmin()) && isValidPatient(request.resource.data);
+      allow update: if (isNurse() || isAdmin()) && isValidPatient(request.resource.data);
+    }
+
+    match /pregnancies/{pregnancyId} {
+      allow read: if isNurse() || isAdmin();
+      allow create, update: if isNurse() || isAdmin();
+      
+      match /visits/{visitId} {
+        allow read, write: if isNurse() || isAdmin();
+      }
+      
+      match /symptoms/{reportId} {
+        allow read: if isNurse() || isAdmin();
+        allow create: if isAuthenticated(); // Mothers can report
+      }
+      
+      match /assessments/{assessmentId} {
+        allow read: if isNurse() || isAdmin();
+        allow write: if isNurse() || isAdmin();
+      }
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

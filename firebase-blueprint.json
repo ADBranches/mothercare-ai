@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user profile",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["NURSE", "MOTHER", "ADMIN"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Maternal patient record",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone"]
+    },
+    "Pregnancy": {
+      "title": "Pregnancy",
+      "description": "Active pregnancy tracking",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string" },
+        "edd": { "type": "string", "format": "date-time" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH", "EMERGENCY"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "edd", "riskLevel"]
+    },
+    "Visit": {
+      "title": "Visit",
+      "description": "Antenatal visit record",
+      "type": "object",
+      "properties": {
+        "pregnancyId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "systolic": { "type": "integer" },
+        "diastolic": { "type": "integer" },
+        "weight": { "type": "number" },
+        "fetalHeartRate": { "type": "integer" },
+        "notes": { "type": "string" }
+      },
+      "required": ["pregnancyId", "systolic", "diastolic"]
+    },
+    "SymptomReport": {
+      "title": "SymptomReport",
+      "description": "Mother-submitted symptom report",
+      "type": "object",
+      "properties": {
+        "pregnancyId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "symptoms": { "type": "array", "items": { "type": "string" } },
+        "severity": { "type": "integer" },
+        "aiSummary": { "type": "string" }
+      },
+      "required": ["pregnancyId", "symptoms"]
+    },
+    "RiskAssessment": {
+      "title": "RiskAssessment",
+      "description": "Clinical risk assessment history",
+      "type": "object",
+      "properties": {
+        "pregnancyId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "score": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH", "EMERGENCY"] },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "nextSteps": { "type": "string" },
+        "isAiGenerated": { "type": "boolean" }
+      },
+      "required": ["pregnancyId", "score", "reasons"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/patients/{patientId}": {
+      "schema": "Patient",
+      "description": "Patient records"
+    },
+    "/pregnancies/{pregnancyId}": {
+      "schema": "Pregnancy",
+      "description": "Pregnancy tracking documents"
+    },
+    "/pregnancies/{pregnancyId}/visits/{visitId}": {
+      "schema": "Visit",
+      "description": "Visit history subcollection"
+    },
+    "/pregnancies/{pregnancyId}/symptoms/{reportId}": {
+      "schema": "SymptomReport",
+      "description": "Symptom reports subcollection"
+    },
+    "/pregnancies/{pregnancyId}/assessments/{assessmentId}": {
+      "schema": "RiskAssessment",
+      "description": "Risk assessment history subcollection"
+    }
+  }
+}

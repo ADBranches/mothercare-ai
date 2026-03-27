@@ -1,0 +1,89 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      Role     @default(MOTHER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  NURSE
+  MOTHER
+  ADMIN
+}
+
+model Patient {
+  id          String      @id @default(cuid())
+  name        String
+  phone       String      @unique
+  location    String?
+  pregnancies Pregnancy[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Pregnancy {
+  id            String      @id @default(cuid())
+  patientId     String
+  patient       Patient     @relation(fields: [patientId], references: [id])
+  edd           DateTime
+  riskLevel     RiskLevel   @default(LOW)
+  visits        Visit[]
+  symptomReports SymptomReport[]
+  assessments   RiskAssessment[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+enum RiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  EMERGENCY
+}
+
+model Visit {
+  id            String    @id @default(cuid())
+  pregnancyId   String
+  pregnancy     Pregnancy @relation(fields: [pregnancyId], references: [id])
+  date          DateTime  @default(now())
+  systolic      Int
+  diastolic     Int
+  weight        Float?
+  fetalHeartRate Int?
+  notes         String?
+}
+
+model SymptomReport {
+  id            String    @id @default(cuid())
+  pregnancyId   String
+  pregnancy     Pregnancy @relation(fields: [pregnancyId], references: [id])
+  date          DateTime  @default(now())
+  symptoms      String[]
+  severity      Int       @default(1)
+  aiSummary     String?
+}
+
+model RiskAssessment {
+  id            String    @id @default(cuid())
+  pregnancyId   String
+  pregnancy     Pregnancy @relation(fields: [pregnancyId], references: [id])
+  date          DateTime  @default(now())
+  score         RiskLevel
+  reasons       String[]
+  nextSteps     String?
+  isAiGenerated Boolean   @default(false)
+}

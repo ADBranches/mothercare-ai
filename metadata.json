@@ -1,0 +1,8 @@
+{
+  "name": "MAMA-Safe",
+  "description": "AI-powered maternal and newborn risk early-warning platform for clinical decision support.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

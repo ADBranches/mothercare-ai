@@ -44,20 +44,25 @@ export default function Home() {
     };
   }, [user, loading]);
 
+
   const registerAs = async (role: 'NURSE' | 'MOTHER') => {
     if (!user) return;
-    const userRef = doc(db, "users", user.uid);
-    await setDoc(userRef, {
-      email: user.email,
-      name: user.displayName,
-      role: role,
-      createdAt: serverTimestamp(),
-    });
-    setUserRole(role);
+
+    try {
+      const userRef = doc(db, "users", user.uid);
+      await setDoc(userRef, {
+        email: user.email,
+        name: user.displayName,
+        role,
+        createdAt: serverTimestamp(),
+      }, { merge: true });
+
+      setUserRole(role);
+    } catch (error) {
+      console.error("Failed to register role:", error);
+    }
   };
-
-
-  return (
+    return (
     <main className="min-h-screen bg-slate-50">
       {/* Header */}
       <nav className="bg-white border-b px-4 py-3 flex justify-between items-center">

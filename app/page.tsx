@@ -12,19 +12,37 @@ export default function Home() {
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchUserRole() {
-      if (user) {
-        const userRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-          setUserRole(userSnap.data().role);
-        }
-      } else {
+      if (loading) return;
+
+      if (!user) {
         setUserRole(null);
+        return;
+      }
+
+      try {
+        const userRef = doc(db, 'users', user.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!cancelled) {
+          setUserRole(userSnap.exists() ? userSnap.data().role ?? null : null);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user role:', error);
+        if (!cancelled) {
+          setUserRole(null);
+        }
       }
     }
+
     fetchUserRole();
-  }, [user]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, loading]);
 
   const registerAs = async (role: 'NURSE' | 'MOTHER') => {
     if (!user) return;
@@ -38,7 +56,6 @@ export default function Home() {
     setUserRole(role);
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -74,6 +91,12 @@ export default function Home() {
           )}
         </div>
       </nav>
+
+      {loading && (
+        <div className="bg-amber-50 border-b text-amber-700 text-sm px-4 py-2">
+          Checking session...
+        </div>
+      )}
 
       {/* Hero Section */}
       <div className="bg-white">

@@ -17,11 +17,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    const timer = setTimeout(() => {
+      console.warn('Auth listener timeout');
+      setUser(null);
       setLoading(false);
-    });
-    return () => unsubscribe();
+    }, 5000);
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (user) => {
+        clearTimeout(timer);
+        setUser(user);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Auth state error:', error);
+        clearTimeout(timer);
+        setUser(null);
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
   }, []);
 
   const signIn = async () => {
